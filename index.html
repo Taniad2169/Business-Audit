@@ -599,9 +599,29 @@
   // ===================== BUSINESS SEARCH (Google Places) =====================
   let currentPlace = null;
 
+  // Google's place search sometimes misreads a bare 2-letter state code (most
+  // reliably broken on "NY"/"ny" -- returns only 1 match instead of a full
+  // list), but works great once it's spelled out. Expand common state
+  // abbreviations to their full name before sending the query.
+  var STATE_ABBR = { AL:"Alabama", AK:"Alaska", AZ:"Arizona", AR:"Arkansas", CA:"California",
+    CO:"Colorado", CT:"Connecticut", DE:"Delaware", FL:"Florida", GA:"Georgia", HI:"Hawaii",
+    ID:"Idaho", IL:"Illinois", IN:"Indiana", IA:"Iowa", KS:"Kansas", KY:"Kentucky",
+    LA:"Louisiana", ME:"Maine", MD:"Maryland", MA:"Massachusetts", MI:"Michigan",
+    MN:"Minnesota", MS:"Mississippi", MO:"Missouri", MT:"Montana", NE:"Nebraska",
+    NV:"Nevada", NH:"New Hampshire", NJ:"New Jersey", NM:"New Mexico", NY:"New York",
+    NC:"North Carolina", ND:"North Dakota", OH:"Ohio", OK:"Oklahoma", OR:"Oregon",
+    PA:"Pennsylvania", RI:"Rhode Island", SC:"South Carolina", SD:"South Dakota",
+    TN:"Tennessee", TX:"Texas", UT:"Utah", VT:"Vermont", VA:"Virginia", WA:"Washington",
+    WV:"West Virginia", WI:"Wisconsin", WY:"Wyoming", DC:"Washington DC" };
+  function expandLocationForSearch(loc) {
+    var trimmed = loc.trim();
+    var full = STATE_ABBR[trimmed.toUpperCase()];
+    return full || trimmed;
+  }
+
   async function runAudit() {
     const name = document.getElementById('bizName').value.trim();
-    const location = document.getElementById('bizLocation').value.trim();
+    const location = expandLocationForSearch(document.getElementById('bizLocation').value.trim());
     if (!name) { document.getElementById('bizName').focus(); return; }
 
     const btn = document.getElementById('runAuditBtn');
