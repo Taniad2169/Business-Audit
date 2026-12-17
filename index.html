@@ -211,7 +211,7 @@
 
     <div class="info-banner">
       <strong><i class="fas fa-circle-info" style="margin-right:6px;"></i>How it works</strong>
-      Enter the business name and location and we'll pull what Google has on file (address, phone, rating, hours), hand you one-click search links for Yelp, BBB, Yahoo and social so you can verify the rest yourself in seconds, and run a technical scan of their website (speed, SEO, HTTPS, mobile-friendliness, and basic info-mismatch flags).
+      Enter the business name and location and we'll pull what Google has on file (address, phone, rating, hours), hand you one-click search links for Yelp, BBB, Yahoo and social so you can verify the rest yourself in seconds, and run a technical scan of their website (speed, SEO, HTTPS, mobile-friendliness, and basic info-mismatch flags). Type a category instead of one name — like "haitian dentist" with a state such as "FL" — and you'll get a list of every matching business, just like a Google search, so you can click through each one.
     </div>
 
     <!-- SEARCH -->
@@ -219,7 +219,7 @@
       <div class="field-row">
         <div class="field-group">
           <label for="bizName"><i class="fas fa-building" style="color:#38b9c9;margin-right:6px;"></i>Business Name</label>
-          <input type="text" id="bizName" placeholder="e.g. Kaizen Chiropractic + Wellness" autocomplete="off">
+          <input type="text" id="bizName" placeholder="e.g. Kaizen Chiropractic + Wellness — or a category like 'haitian dentist'" autocomplete="off">
         </div>
         <div class="field-group">
           <label for="bizLocation"><i class="fas fa-map-location-dot" style="color:#38b9c9;margin-right:6px;"></i>Location (city, state)</label>
@@ -232,6 +232,15 @@
 
     <!-- RESULTS -->
     <div class="result-section" id="resultSection">
+
+      <!-- Multiple Matches (category + state searches, e.g. "haitian dentist" + "FL") -->
+      <div class="card" id="multiResultsCard" style="display:none;">
+        <div class="card-header"><i class="fas fa-list"></i> Matches (<span id="multiResultsCount">0</span>) — click one to load its full profile</div>
+        <div class="card-body">
+          <p style="color:#666; font-size:.85rem; margin-bottom:14px;">This search matched more than one business, just like a Google search list. Click any result below to pull its full profile and run the audit on it.</p>
+          <div class="profile-grid" id="multiResultsList"></div>
+        </div>
+      </div>
 
       <!-- Business Profile -->
       <div class="card">
@@ -616,12 +625,19 @@
       const data = await resp.json();
 
       if (!resp.ok) {
+        document.getElementById('multiResultsCard').style.display = 'none';
         renderProfileError(data.error ? data.error.message : 'Could not reach Google Places API.');
         currentPlace = null;
       } else if (!data.places || data.places.length === 0) {
+        document.getElementById('multiResultsCard').style.display = 'none';
         renderProfileError('No business found on Google matching that name/location. Double-check spelling or try without the location.');
         currentPlace = null;
+      } else if (data.places.length > 1) {
+        renderResultsList(data.places);
+        currentPlace = null;
+        renderProfileError(`Found ${data.places.length} matches — click one above to load its full profile and run the audit on it.`);
       } else {
+        document.getElementById('multiResultsCard').style.display = 'none';
         currentPlace = data.places[0];
         renderProfile(currentPlace, name, location);
       }
@@ -645,6 +661,47 @@
       btn.disabled = false;
       loading.classList.remove('show');
     }
+  }
+
+  let lastSearchResults = [];
+
+  function renderResultsList(places) {
+    lastSearchResults = places;
+    document.getElementById('multiResultsCount').textContent = places.length;
+    const list = document.getElementById('multiResultsList');
+    list.innerHTML = places.map((p, i) => {
+      const dn = p.displayName ? p.displayName.text : '(name unknown)';
+      const addr = p.formattedAddress || '—';
+      const phone = p.nationalPhoneNumber || p.internationalPhoneNumber || '';
+      const rating = p.rating || null;
+      const reviewCount = p.userRatingCount || 0;
+      return `
+        <div class="profile-item" style="grid-column:1/-1; cursor:pointer;" onclick="selectSearchResult(${i})">
+          <div class="label">${dn}</div>
+          <div class="value">
+            ${addr}${phone ? ' · ' + phone : ''}${rating ? ' · <span class="stars">' + starString(rating) + '</span> ' + rating.toFixed(1) + ' (' + reviewCount + ' reviews)' : ''}
+          </div>
+        </div>`;
+    }).join('');
+    document.getElementById('multiResultsCard').style.display = '';
+  }
+
+  function selectSearchResult(i) {
+    const place = lastSearchResults[i];
+    if (!place) return;
+    currentPlace = place;
+    const name = place.displayName ? place.displayName.text : document.getElementById('bizName').value.trim();
+    const location = document.getElementById('bizLocation').value.trim();
+    renderProfile(place, name, location);
+    buildQuickLinks(name, location);
+    if (place.websiteUri) {
+      document.getElementById('techUrlInput').value = place.websiteUri;
+      lookupDomainAge(place.websiteUri);
+    } else {
+      domainAge = { status: 'none' };
+      updateYearsDisplay();
+    }
+    document.getElementById('profileBody').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   // ===================== YEARS IN BUSINESS =====================
