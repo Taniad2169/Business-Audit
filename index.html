@@ -188,7 +188,7 @@
   <div class="click-counter" id="clickCounter">—</div>
 
   <div class="password-field-wrap" id="passwordFieldWrap">
-    <input type="password" id="passwordInput" placeholder="Enter password" onkeydown="if(event.key==='Enter') unlockContent()">
+    <input type="password" id="passwordInput" name="wsba-pin-nofill" placeholder="Enter password" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" onkeydown="if(event.key==='Enter') unlockContent()">
     <button class="btn-unlock" onclick="unlockContent()"><i class="fas fa-key"></i> Unlock</button>
     <div class="password-msg" id="lockMsg"></div>
   </div>
