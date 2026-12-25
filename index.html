@@ -874,6 +874,11 @@
     const qLoc = encodeURIComponent(location || '');
     const full = encodeURIComponent(`${name} ${location}`.trim());
 
+    const GENERIC_T = ['point_of_interest', 'establishment', 'health', 'food', 'store', 'finance', 'political', 'premise', 'general_contractor'];
+    const placeNow = (typeof currentPlace !== 'undefined' && currentPlace) ? currentPlace : null;
+    const typeWord = (placeNow && Array.isArray(placeNow.types) ? (placeNow.types.find(x => !GENERIC_T.includes(x)) || '') : '').replace(/_/g, ' ');
+    const rankKw = encodeURIComponent(((typeWord + ' ' + (location || '')).trim()) || name);
+    const rankDomain = (placeNow && placeNow.websiteUri) ? registrableDomain(placeNow.websiteUri) : '';
     const links = [
       { label: 'Yelp', icon: 'fa-brands fa-yelp', url: `https://www.yelp.com/search?find_desc=${q}&find_loc=${qLoc}` },
       { label: 'BBB', icon: 'fas fa-shield-halved', url: `https://www.bbb.org/search?find_country=USA&find_text=${q}&find_loc=${qLoc}` },
@@ -886,14 +891,18 @@
       { label: 'Office / Practice Manager', icon: 'fas fa-user-tie', url: `https://www.google.com/search?q=site%3Alinkedin.com%2Fin+${full}+%22office+manager%22+OR+%22practice+manager%22` },
       { label: 'Marketing Director / Manager', icon: 'fas fa-bullhorn', url: `https://www.google.com/search?q=site%3Alinkedin.com%2Fin+${full}+%22marketing+director%22+OR+%22marketing+manager%22` },
       { label: 'Owner / Staff Page', icon: 'fas fa-users', url: `https://www.google.com/search?q=${full}+owner+OR+%22meet+our+team%22+OR+staff` },
+      { label: 'IRS Tax-Exempt Search (501c3) - name copied', icon: 'fas fa-landmark', copy: name, url: 'https://apps.irs.gov/app/eos/' },
+      { label: 'Nonprofit Explorer (990 filings)', icon: 'fas fa-file-invoice-dollar', url: `https://projects.propublica.org/nonprofits/search?q=${q}` },
+      { label: 'Google Ranking - website copied, Ctrl+F and paste', icon: 'fas fa-chart-line', copy: rankDomain || name, url: `https://www.google.com/search?q=${rankKw}` },
       { label: 'General Reviews', icon: 'fas fa-star', url: `https://www.google.com/search?q=${full}+reviews` }
     ];
 
     document.getElementById('linkGrid').innerHTML = links.map(l => `
-      <a class="link-btn" href="${l.url}" target="_blank" rel="noopener">
+      <a class="link-btn" href="${l.url}" target="_blank" rel="noopener"${l.copy ? ' data-copy="' + encodeURIComponent(l.copy) + '"' : ''}>
         <i class="${l.icon}"></i>${l.label}
       </a>
     `).join('');
+    document.getElementById('linkGrid').querySelectorAll('a[data-copy]').forEach(a => a.addEventListener('click', () => { try { navigator.clipboard.writeText(decodeURIComponent(a.getAttribute('data-copy'))); } catch (e) {} }));
   }
 
   // ===================== TECHNICAL AUDIT =====================
