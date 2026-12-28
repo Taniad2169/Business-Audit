@@ -237,8 +237,12 @@
       <div class="card" id="multiResultsCard" style="display:none;">
         <div class="card-header"><i class="fas fa-list"></i> Matches (<span id="multiResultsCount">0</span>) — click one to load its full profile</div>
         <div class="card-body">
-          <p style="color:#666; font-size:.85rem; margin-bottom:14px;">This search matched more than one business, just like a Google search list. Click any result below to pull its full profile and run the audit on it.</p>
+          <p style="color:#666; font-size:.85rem; margin-bottom:14px;">This search matched more than one business, just like a Google search list. Click any result below to pull its full profile and run the audit on it, or push them all at once below (name, phone, address and website only — no audit has run on these yet).</p>
           <div class="profile-grid" id="multiResultsList"></div>
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-secondary" onclick="pushAllToWorkPilot('bizaudit')"><i class="fas fa-share"></i> Push all <span id="multiResultsPushCount">0</span> to Business Audit Leads</button>
+            <button class="btn-secondary" onclick="pushAllToWorkPilot('haitian')"><i class="fas fa-share"></i> Push all <span id="multiResultsPushCount2">0</span> to Haitian Leads</button>
+          </div>
         </div>
       </div>
 
@@ -690,6 +694,8 @@
   function renderResultsList(places) {
     lastSearchResults = places;
     document.getElementById('multiResultsCount').textContent = places.length;
+    const pc1 = document.getElementById('multiResultsPushCount'); if (pc1) pc1.textContent = places.length;
+    const pc2 = document.getElementById('multiResultsPushCount2'); if (pc2) pc2.textContent = places.length;
     const list = document.getElementById('multiResultsList');
     list.innerHTML = places.map((p, i) => {
       const dn = p.displayName ? p.displayName.text : '(name unknown)';
@@ -1273,6 +1279,31 @@ ${notes || '(none)'}
       url: url,
       comment: comment
     });
+    window.open(`https://taniad2169.github.io/Daily-task/?${params.toString()}`, '_blank');
+  }
+
+  // Tania, Dec 28 2026: "it doesn't push all the leads it pushed one and say 20 was found but they
+  // were not all pushed" -- the single Push button above only ever sends the ONE business you picked
+  // and ran the full audit on (that's by design: the audit is per-business). This sends every result
+  // from the raw Google Places match list at once, name/phone/address/website only, with no audit --
+  // for when the search itself (e.g. "nutritionist") was the category you wanted as a batch of raw
+  // leads, not one business to deep-audit.
+  function pushAllToWorkPilot(dest) {
+    if (!lastSearchResults.length) return;
+    const rows = lastSearchResults.map((p) => {
+      const name = p.displayName ? p.displayName.text : '';
+      const phone = p.nationalPhoneNumber || p.internationalPhoneNumber || '';
+      const url = p.websiteUri || '';
+      const addr = p.formattedAddress || '';
+      const rating = p.rating ? `${p.rating.toFixed(1)} (${p.userRatingCount || 0} reviews)` : '';
+      return {
+        name, phone, url,
+        comment: `From Business Audit's raw search results (no audit run yet). ${addr}${rating ? ' · ' + rating : ''}`.trim()
+      };
+    }).filter((r) => r.name || r.phone);
+    if (!rows.length) return;
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(rows))));
+    const params = new URLSearchParams({ addlead: '1', dest, bulk: '1', leads: b64 });
     window.open(`https://taniad2169.github.io/Daily-task/?${params.toString()}`, '_blank');
   }
 
