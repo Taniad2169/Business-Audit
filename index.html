@@ -501,6 +501,8 @@
           <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
             <button class="btn-secondary" onclick="copyReport()"><i class="fas fa-copy"></i> Copy Full Report</button>
             <button class="btn-primary" onclick="printReport()"><i class="fas fa-file-pdf"></i> Print / Download PDF</button>
+            <button class="btn-secondary" onclick="pushToWorkPilot('haitian')"><i class="fas fa-share"></i> Push to Haitian Leads</button>
+            <button class="btn-secondary" onclick="pushToWorkPilot('bizaudit')"><i class="fas fa-share"></i> Push to Business Audit Leads</button>
           </div>
         </div>
       </div>
@@ -1234,6 +1236,44 @@ ${notes || '(none)'}
     navigator.clipboard?.writeText(report).then(() => {
       alert('Report copied to clipboard!');
     });
+  }
+
+  // ===================== PUSH TO WORKPILOT =====================
+  function pushToWorkPilot(dest) {
+    const name = document.getElementById('bizName').value.trim();
+    const location = document.getElementById('bizLocation').value.trim();
+    const profileText = document.getElementById('profileGrid').innerText;
+    const flagsText = document.getElementById('flagList').innerText;
+    const notes = document.getElementById('notesInput').value.trim();
+    const licensingText = getLicensingSummaryText();
+
+    const comment = `BUSINESS ONBOARDING AUDIT — ${name}${location ? ' (' + location + ')' : ''}
+============================================
+BUSINESS PROFILE:
+${profileText}
+
+LICENSING & BUSINESS STRUCTURE:
+${licensingText}
+
+QUALITY CONTROL FLAGS:
+${flagsText || 'No technical scan run yet.'}
+
+NOTES:
+${notes || '(none)'}
+`;
+
+    const phone = (currentPlace && currentPlace.nationalPhoneNumber) ? currentPlace.nationalPhoneNumber : '';
+    const url = (currentPlace && currentPlace.websiteUri) ? currentPlace.websiteUri : '';
+
+    const params = new URLSearchParams({
+      addlead: '1',
+      dest: dest,
+      name: name,
+      phone: phone,
+      url: url,
+      comment: comment
+    });
+    window.open(`https://taniad2169.github.io/Daily-task/?${params.toString()}`, '_blank');
   }
 
   // ===================== PRINT / DOWNLOAD PDF =====================
